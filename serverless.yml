@@ -1,0 +1,105 @@
+service: content-creator-agent
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: us-east-1
+  stage: dev
+
+  environment:
+    BUCKET_NAME: content-creator-bucket-${self:provider.stage}
+    TABLE_NAME: ContentMetadata
+    HF_API_KEY: ${env:HF_API_KEY}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:*
+          Resource: "*"
+        - Effect: Allow
+          Action:
+            - dynamodb:*
+          Resource: "*"
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: "*"
+
+functions:
+  generateContent:
+    handler: backend/lambda_functions/generate_content.lambda_handler
+    timeout: 60
+    memorySize: 512
+    events:
+      - http:
+          path: generate
+          method: post
+          cors: true
+
+  listContent:
+    handler: backend/lambda_functions/list_content.lambda_handler
+    timeout: 30
+    memorySize: 256
+    events:
+      - http:
+          path: list
+          method: get
+          cors: true
+
+  getContent:
+    handler: backend/lambda_functions/get_content.lambda_handler
+    timeout: 30
+    memorySize: 256
+    events:
+      - http:
+          path: content/{id}
+          method: get
+          cors: true
+
+  deleteContent:
+    handler: backend/lambda_functions/delete_content.lambda_handler
+    timeout: 30
+    memorySize: 256
+    events:
+      - http:
+          path: content/{id}
+          method: delete
+          cors: true
+
+resources:
+  Resources:
+    ContentBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: content-creator-bucket-${self:provider.stage}
+        VersioningConfiguration:
+          Status: Enabled
+
+    ContentMetadataTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ContentMetadata
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: user_id
+            AttributeType: S
+          - AttributeName: timestamp
+            AttributeType: N
+        KeySchema:
+          - AttributeName: user_id
+            KeyType: HASH
+          - AttributeName: timestamp
+            KeyType: RANGE
+
+plugins:
+  - serverless-python-requirements
+
+custom:
+  pythonRequirements:
+    dockerizePip: true
+    slim: true
+    strip: false

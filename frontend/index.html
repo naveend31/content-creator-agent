@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Content Creator Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            font-weight: 600;
+        }
+
+        button:hover {
+            background: #764ba2;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .content-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .content-item {
+            background: #f5f5f5;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+
+        .content-item h3 {
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .content-item p {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .content-item .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            flex: 1;
+        }
+
+        .btn-delete {
+            background: #e74c3c;
+        }
+
+        .btn-delete:hover {
+            background: #c0392b;
+        }
+
+        .btn-view {
+            background: #27ae60;
+        }
+
+        .btn-view:hover {
+            background: #229954;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 AI Content Creator Agent</h1>
+            <p>Generate amazing content with AI - 100% FREE!</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Generate Content Card -->
+            <div class="card">
+                <h2>✨ Generate Content</h2>
+                <div id="generateStatus" class="status"></div>
+                <div id="generateLoading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Generating content...</p>
+                </div>
+
+                <form id="generateForm">
+                    <div class="form-group">
+                        <label for="contentType">Content Type:</label>
+                        <select id="contentType" required>
+                            <option value="poem">Poem</option>
+                            <option value="story">Story</option>
+                            <option value="blog">Blog Post</option>
+                            <option value="article">Article</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="topic">Topic:</label>
+                        <input type="text" id="topic" placeholder="e.g., nature, technology, love" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="style">Style:</label>
+                        <select id="style" required>
+                            <option value="romantic">Romantic</option>
+                            <option value="dramatic">Dramatic</option>
+                            <option value="humorous">Humorous</option>
+                            <option value="formal">Formal</option>
+                            <option value="casual">Casual</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="length">Length:</label>
+                        <select id="length" required>
+                            <option value="short">Short</option>
+                            <option value="medium">Medium</option>
+                            <option value="long">Long</option>
+                        </select>
+                    </div>
+
+                    <button type="submit">Generate Content</button>
+                </form>
+            </div>
+
+            <!-- Content List Card -->
+            <div class="card">
+                <h2>📚 Your Content</h2>
+                <div id="listStatus" class="status"></div>
+                <div id="listLoading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading content...</p>
+                </div>
+                <div id="contentList" class="content-list"></div>
+                <button onclick="loadContent()" style="margin-top: 15px;">Refresh List</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Content Modal -->
+    <div id="viewModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle"></h2>
+            <p><strong>Type:</strong> <span id="modalType"></span></p>
+            <p><strong>Topic:</strong> <span id="modalTopic"></span></p>
+            <p><strong>Style:</strong> <span id="modalStyle"></span></p>
+            <p><strong>Created:</strong> <span id="modalCreated"></span></p>
+            <hr>
+            <div id="modalContent" style="margin-top: 20px; line-height: 1.6;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = https://aqv445j7gs7s4oueg7cyy2axti0fjiud.lambda-url.us-east-1.on.aws/
+        // Generate Content
+        document.getElementById('generateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const contentType = document.getElementById('contentType').value;
+            const topic = document.getElementById('topic').value;
+            const style = document.getElementById('style').value;
+            const length = document.getElementById('length').value;
+
+            const generateLoading = document.getElementById('generateLoading');
+            const generateStatus = document.getElementById('generateStatus');
+
+            generateLoading.style.display = 'block';
+            generateStatus.className = 'status';
+
+            try {
+                const response = await fetch(`${API_URL}/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        content_type: contentType,
+                        topic: topic,
+                        style: style,
+                        length: length
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    generateStatus.className = 'status success';
+                    generateStatus.textContent = '✅ Content generated successfully!';
+                    document.getElementById('generateForm').reset();
+                    loadContent();
+                } else {
+                    generateStatus.className = 'status error';
+                    generateStatus.textContent = '❌ Error: ' + (data.error || 'Unknown error');
+                }
+            } catch (error) {
+                generateStatus.className = 'status error';
+                generateStatus.textContent = '❌ Error: ' + error.message;
+            } finally {
+                generateLoading.style.display = 'none';
+            }
+        });
+
+        // Load Content List
+        async function loadContent() {
+            const contentList = document.getElementById('contentList');
+            const listLoading = document.getElementById('listLoading');
+            const listStatus = document.getElementById('listStatus');
+
+            listLoading.style.display = 'block';
+            listStatus.className = 'status';
+            contentList.innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_URL}/list`);
+                const data = await response.json();
+
+                if (response.ok && data.content && data.content.length > 0) {
+                    data.content.forEach(item => {
+                        const contentItem = document.createElement('div');
+                        contentItem.className = 'content-item';
+                        contentItem.innerHTML = `
+                            <h3>${item.content_type.toUpperCase()} - ${item.topic}</h3>
+                            <p><strong>Style:</strong> ${item.style}</p>
+                            <p><strong>Preview:</strong> ${item.preview}...</p>
+                            <p><strong>Words:</strong> ${item.word_count}</p>
+                            <div class="actions">
+                                <button class="btn-small btn-view" onclick="viewContent('${item.content_id}')">View</button>
+                                <button class="btn-small btn-delete" onclick="deleteContent('${item.content_id}')">Delete</button>
+                            </div>
+                        `;
+                        contentList.appendChild(contentItem);
+                    });
+                } else {
+                    contentList.innerHTML = '<p style="text-align: center; color: #999;">No content yet. Generate some!</p>';
+                }
+            } catch (error) {
+                listStatus.className = 'status error';
+                listStatus.textContent = '❌ Error loading content: ' + error.message;
+            } finally {
+                listLoading.style.display = 'none';
+            }
+        }
+
+        // View Content
+        async function viewContent(contentId) {
+            try {
+                const response = await fetch(`${API_URL}/content/${contentId}`);
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('modalTitle').textContent = data.content_type.toUpperCase();
+                    document.getElementById('modalType').textContent = data.content_type;
+                    document.getElementById('modalTopic').textContent = data.topic;
+                    document.getElementById('modalStyle').textContent = data.style;
+                    document.getElementById('modalCreated').textContent = new Date(data.created_at).toLocaleString();
+                    document.getElementById('modalContent').textContent = data.content;
+
+                    document.getElementById('viewModal').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Error loading content: ' + error.message);
+            }
+        }
+
+        // Delete Content
+        async function deleteContent(contentId) {
+            if (!confirm('Are you sure you want to delete this content?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/content/${contentId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    alert('✅ Content deleted successfully!');
+                    loadContent();
+                } else {
+                    alert('❌ Error deleting content');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Close Modal
+        function closeModal() {
+            document.getElementById('viewModal').style.display = 'none';
+        }
+
+        // Load content on page load
+        loadContent();
+    </script>
+</body>
+</html>
